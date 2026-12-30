@@ -108,8 +108,8 @@ module ident
 !-----------------------------------------------------------------------
 !
       character(*), parameter :: idcode='MAS'
-      character(*), parameter :: vers='0.9.10.2'
-      character(*), parameter :: update='11/06/2026'
+      character(*), parameter :: vers='0.9.10.3'
+      character(*), parameter :: update='12/30/2026'
       character(*), parameter :: branch_vers=''
       character(*), parameter :: source='mas.F90'
 !
@@ -117,8 +117,8 @@ module ident
 ! ****** Machine name and type.
 !-----------------------------------------------------------------------
 !
-      character(len=:), allocatable :: machname
-      character(len=:), allocatable :: machtype
+      character(1024) :: machname
+      character(1024) :: machtype
 !
 !-----------------------------------------------------------------------
 ! ****** Compiler and flags.
@@ -131,7 +131,7 @@ module ident
 ! ****** User name.
 !-----------------------------------------------------------------------
 !
-      character(len=:), allocatable :: username
+      character(1024) :: username
 !
 !-----------------------------------------------------------------------
 ! ****** Run ID.
@@ -7227,8 +7227,7 @@ subroutine get_system_info
 !-----------------------------------------------------------------------
 !
       integer :: ierr,ierrc
-      integer :: machname_len,machtype_len,compiler_len
-      integer :: compiler_flags_len,username_len
+      integer :: compiler_len,compiler_flags_len
       character(512) :: errmsg
 !
 !-----------------------------------------------------------------------
@@ -7297,11 +7296,8 @@ subroutine get_system_info
         compiler=compiler_version()
         compiler_flags=compiler_options()
 !
-! ****** Get length of strings for broadcast.
+! ****** Get length of deferred-length strings for broadcast.
 !
-        machname_len=len(machname)
-        machtype_len=len(machtype)
-        username_len=len(username)
         compiler_len=len(compiler)
         compiler_flags_len=len(compiler_flags)
 !
@@ -7309,30 +7305,21 @@ subroutine get_system_info
 !
 ! ****** Broadcast to all other ranks.
 !
-      call MPI_Bcast(machname_len,1,MPI_INTEGER, &
-                     iproc0,MPI_COMM_WORLD,ierr)
-      call MPI_Bcast(machtype_len,1,MPI_INTEGER, &
-                     iproc0,MPI_COMM_WORLD,ierr)
-      call MPI_Bcast(username_len,1,MPI_INTEGER, &
-                     iproc0,MPI_COMM_WORLD,ierr)
       call MPI_Bcast(compiler_len,1,MPI_INTEGER, &
                      iproc0,MPI_COMM_WORLD,ierr)
       call MPI_Bcast(compiler_flags_len,1,MPI_INTEGER, &
                      iproc0,MPI_COMM_WORLD,ierr)
 !
       if (.not. iamp0) then
-        allocate(character(len=machname_len) :: machname)
-        allocate(character(len=machtype_len) :: machtype)
-        allocate(character(len=username_len) :: username)
         allocate(character(len=compiler_len) :: compiler)
         allocate(character(len=compiler_flags_len) :: compiler_flags)
       end if
 !
-      call MPI_Bcast(machname,machname_len,MPI_CHARACTER, &
+      call MPI_Bcast(machname,len(machname),MPI_CHARACTER, &
                      iproc0,MPI_COMM_WORLD,ierr)
-      call MPI_Bcast(machtype,machtype_len,MPI_CHARACTER, &
+      call MPI_Bcast(machtype,len(machtype),MPI_CHARACTER, &
                      iproc0,MPI_COMM_WORLD,ierr)
-      call MPI_Bcast(username,username_len,MPI_CHARACTER, &
+      call MPI_Bcast(username,len(username),MPI_CHARACTER, &
                      iproc0,MPI_COMM_WORLD,ierr)
       call MPI_Bcast(compiler,compiler_len,MPI_CHARACTER, &
                      iproc0,MPI_COMM_WORLD,ierr)
@@ -73776,5 +73763,10 @@ end subroutine
 !
 ! ### Version 0.9.10.2, 11/06/2026, modified by RC:
 !      - Small fix in hdf5 reader (causing LFortran to not compile).
+!
+! ### Version 0.9.10.3, 12/30/2026, modified by RC:
+!      - Restored username, machtype, and machname to fixed-length
+!        character arrays.  Deferred-length character arrays are 
+!        only auto-allocated on assignment, not on reads.
 !
 !#######################################################################
