@@ -108,8 +108,8 @@ module ident
 !-----------------------------------------------------------------------
 !
       character(*), parameter :: idcode='MAS'
-      character(*), parameter :: vers='0.9.10.3'
-      character(*), parameter :: update='12/30/2026'
+      character(*), parameter :: vers='0.9.10.4'
+      character(*), parameter :: update='12/31/2026'
       character(*), parameter :: branch_vers=''
       character(*), parameter :: source='mas.F90'
 !
@@ -10325,7 +10325,8 @@ subroutine check_inputs
 !
 ! ****** Check for NVIDIA GPU run. If yes, set if_prec parameters correctly.
 !
-      if (is_substring(compiler,'nvfortran') .and. &
+      if ((is_substring(compiler,'nvfortran') .or.        &
+           is_substring(compiler,'flang')    ) .and.      &
           is_substring(compiler_flags,'stdpar=gpu')) then
 !
         if (ifprec_v.ne.1) then
@@ -73768,5 +73769,8 @@ end subroutine
 !      - Restored username, machtype, and machname to fixed-length
 !        character arrays.  Deferred-length character arrays are 
 !        only auto-allocated on assignment, not on reads.
+!
+! ### Version 0.9.10.4, 12/31/2026, modified by RC:
+!      - Modified gpu compiler checker to work with NVIDIA NG flang.
 !
 !#######################################################################
